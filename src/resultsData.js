@@ -68,9 +68,22 @@ const trackResultsBySlug = {
       },
       'round-2': {
         label: 'Round 2 · Top Finalists',
-        publishedOn: '14 December 2026',
+        publishedOn: '16 December 2026',
         summary: 'Finalist teams advancing to the 24-hour on-campus finale at BMSIT&M.',
-        teams: [],
+        teams: [
+          { name: 'AfterHours', ps: 'PS 02 · AI Incident Investigation', leader: 'Sushruth Kumar M B' },
+          { name: 'Blur Like Sotong', ps: 'PS 02 · AI Incident Investigation', leader: 'Kushagra Tewari' },
+          { name: 'deadline destroyers', ps: 'PS 02 · AI Incident Investigation', leader: 'Stuthi Mathapati' },
+          { name: 'Doombots', ps: 'PS 02 · AI Incident Investigation', leader: 'Advaith Badam' },
+          { name: 'FULCRUM', ps: 'PS 02 · AI Incident Investigation', leader: 'shree harsha' },
+          { name: 'StrawHats', ps: 'PS 01 · AI Modernization', leader: 'Bhuvanesh D' },
+          { name: 'QuadCore', ps: 'PS 01 · AI Modernization', leader: 'Shreyas Reddy CS' },
+          { name: 'RootTrace', ps: 'PS 02 · AI Incident Investigation', leader: 'Abhishek Adiga TR' },
+          { name: 'Nova', ps: 'PS 01 · AI Modernization', leader: 'Luzain Sara Mansoor' },
+          { name: 'LARP', ps: 'PS 01 · AI Modernization', leader: 'Jeeva' },
+          { name: 'Nexora', ps: 'PS 01 · AI Modernization', leader: 'Gaurav Ranjan', waitlisted: true },
+          { name: 'Telepath', ps: 'PS 02 · AI Incident Investigation', leader: 'Adarsh Kumar', waitlisted: true },
+        ],
       },
       finale: {
         label: 'Grand Finale · Winners',
@@ -130,9 +143,20 @@ const trackResultsBySlug = {
       },
       'round-2': {
         label: 'Round 2 · Top Finalists',
-        publishedOn: '14 December 2026',
+        publishedOn: '16 December 2026',
         summary: 'Finalist teams advancing to the 24-hour on-campus finale at BMSIT&M.',
-        teams: [],
+        teams: [
+          { name: 'Ice-cream Brownie', leader: 'Prashanth Manjunath Chinagi' },
+          { name: 'RAGNOR', leader: 'Udit Kumar' },
+          { name: 'Kassette', leader: 'Ayush Yadav' },
+          { name: '404', leader: 'Rishik M' },
+          { name: 'Enthos', leader: 'Jiten Singh K' },
+          { name: 'ThinkSync', leader: 'Chaithanya' },
+          { name: 'Innov8ors', leader: 'Thanusha HV' },
+          { name: 'Corsair Devs', leader: 'Md Danish Ali' },
+          { name: 'Solenne', leader: 'Kusumitha BS', waitlisted: true },
+          { name: 'Infinity Loop', leader: 'Shaik Mohammad Kalim Akmal', waitlisted: true },
+        ],
       },
       finale: {
         label: 'Grand Finale · Winners',
@@ -195,9 +219,23 @@ const trackResultsBySlug = {
       },
       'round-2': {
         label: 'Round 2 · Top Finalists',
-        publishedOn: '14 December 2026',
+        publishedOn: '16 December 2026',
         summary: 'Finalist teams advancing to the 24-hour on-campus finale at BMSIT&M.',
-        teams: [],
+        teams: [
+          { name: 'Lunatics', leader: 'Samarth Pasalkar' },
+          { name: 'TECH LARPERS', leader: 'Aman Mishra' },
+          { name: 'Parallax', leader: 'Swaroop Patil' },
+          { name: 'Osama-bin-lagging', leader: 'Jagruthi Reddy B' },
+          { name: 'RTX 6090', leader: 'Shufwath Raqeeb S' },
+          { name: 'PHOTON', leader: 'Pratham Sarawad' },
+          { name: 'NI (no intelligence)', leader: 'Raju M' },
+          { name: 'Cicada', leader: 'Tejas S S' },
+          { name: 'The Companions', leader: 'Shashwat Prakash' },
+          { name: 'Innovison', leader: 'Garvit Sarna' },
+          { name: 'Cipher', leader: 'Sarthak Patil' },
+          { name: 'ModiFY', leader: 'Aditya Banerjee', waitlisted: true },
+          { name: 'Colour Out', leader: 'Tejal Singh', waitlisted: true },
+        ],
       },
       finale: {
         label: 'Grand Finale · Winners',
@@ -228,9 +266,16 @@ const trackResultsBySlug = {
       },
       'round-2': {
         label: 'Round 2 · Top Finalists',
-        publishedOn: '14 December 2026',
+        publishedOn: '16 December 2026',
         summary: 'Finalist teams advancing to the 24-hour on-campus finale at BMSIT&M.',
-        teams: [],
+        teams: [
+          { name: 'Degrees of Freedom', ps: 'PS 01 · World Model Based Robotic Sorting', leader: 'Nikhil Arimakala' },
+          { name: 'Vortex', ps: 'PS 02 · Human Video to Humanoid Skill Adaptation', leader: 'M Hasini M' },
+          { name: 'Plotwist', ps: 'PS 01 · World Model Based Robotic Sorting', leader: 'Edward C Daison' },
+          { name: 'Naanga Naalu Per', ps: 'PS 01 · World Model Based Robotic Sorting', leader: 'Vedanth K' },
+          { name: 'HoneyPot', ps: 'PS 02 · Human Video to Humanoid Skill Adaptation', leader: 'Ahmed Umar' },
+          { name: 'The Trio', ps: 'PS 01 · World Model Based Robotic Sorting', leader: 'Bhargav S Raj', waitlisted: true },
+        ],
       },
       finale: {
         label: 'Grand Finale · Winners',
@@ -330,6 +375,12 @@ const trackResultsBySlug = {
           { name: "Nyx", ps: "PS 10 · MindMom AI: Early Detection of Postpartum Depression Using Multimodal AI Screening", leader: "Avika Srivastava" },
         ],
       },
+      'round-2': {
+        label: 'Round 2 · Top Finalists',
+        comingSoon: true,
+        comingSoonMessage: 'Round 2 results for Unisys are coming soon.',
+        teams: [],
+      },
     },
   },
   'think-robotics': {
@@ -354,9 +405,15 @@ const trackResultsBySlug = {
       },
       'round-2': {
         label: 'Round 2 · Top Finalists',
-        publishedOn: '14 December 2026',
+        publishedOn: '16 December 2026',
         summary: 'Finalist teams advancing to the 24-hour on-campus finale at BMSIT&M.',
-        teams: [],
+        teams: [
+          { name: 'Aera', leader: 'Ryan' },
+          { name: 'MARSZ', leader: 'Milind Kaithwas' },
+          { name: 'Matrix', leader: 'Harinandan N' },
+          { name: 'VISION', leader: 'Wamika Varada' },
+          { name: 'ColdBoot', leader: 'B R PANKAJ KUMAR', waitlisted: true },
+        ],
       },
       finale: {
         label: 'Grand Finale · Winners',
@@ -391,9 +448,17 @@ const trackResultsBySlug = {
       },
       'round-2': {
         label: 'Round 2 · Top Finalists',
-        publishedOn: '14 December 2026',
+        publishedOn: '16 December 2026',
         summary: 'Finalist teams advancing to the 24-hour on-campus finale at BMSIT&M.',
-        teams: [],
+        teams: [
+          { name: 'Mountain Dew', ps: 'PS 02 · HyperSpeed Quick Commerce', leader: 'Lakshita Didwania' },
+          { name: 'CodeCrafters', ps: 'PS 02 · HyperSpeed Quick Commerce', leader: 'ADIT GUPTA' },
+          { name: 'Game Of Codes', ps: 'PS 01 · Catalog Genius', leader: 'Vignesh Vellore Venkatesh' },
+          { name: 'Binary Bandits', ps: 'PS 02 · HyperSpeed Quick Commerce', leader: 'Adi Litoria' },
+          { name: 'MODIfication', ps: 'PS 02 · HyperSpeed Quick Commerce', leader: 'Bhavya Chawat' },
+          { name: 'up_late', ps: 'PS 01 · Catalog Genius', leader: 'Moulya Mallikarjun' },
+          { name: 'Backpropagators', ps: 'PS 02 · HyperSpeed Quick Commerce', leader: 'Maheshwar Shyam', waitlisted: true },
+        ],
       },
       finale: {
         label: 'Grand Finale · Winners',
@@ -420,9 +485,14 @@ const trackResultsBySlug = {
       },
       'round-2': {
         label: 'Round 2 · Top Finalists',
-        publishedOn: '14 December 2026',
+        publishedOn: '16 December 2026',
         summary: 'Finalist teams advancing to the 24-hour on-campus finale at BMSIT&M.',
-        teams: [],
+        teams: [
+          { name: 'Doomsday', leader: 'Adhya Bhat M' },
+          { name: 'Car Parking', leader: 'Harsh Shrivastav' },
+          { name: 'Seven', leader: 'Anushka Kharatmol' },
+          { name: 'RedVoltage', leader: 'Bhuvan S Nadagouda', waitlisted: true },
+        ],
       },
       finale: {
         label: 'Grand Finale · Winners',
@@ -460,9 +530,14 @@ const trackResultsBySlug = {
       },
       'round-2': {
         label: 'Round 2 · Top Finalists',
-        publishedOn: '14 December 2026',
+        publishedOn: '16 December 2026',
         summary: 'Finalist teams advancing to the 24-hour on-campus finale at BMSIT&M.',
-        teams: [],
+        teams: [
+          { name: 'Dexter', leader: 'ashutosh bhatt' },
+          { name: 'ZAEMON SQUAD', leader: 'V NANDA KISHORE NAIK' },
+          { name: 'Sheru.dev', leader: 'Bhrugu Sarma Thotapalli' },
+          { name: 'supacoders', leader: 'Aaraw Raj', waitlisted: true },
+        ],
       },
       finale: {
         label: 'Grand Finale · Winners',
@@ -474,7 +549,14 @@ const trackResultsBySlug = {
   },
 }
 
-const toResultsPage = (trackPage) => trackPage.replace(/^tracks/, 'results')
+export const resultRounds = [
+  { id: 'round-1', page: 'results/round-1', path: '/results/round-1', numeral: '01', title: 'Round 1', label: 'Round 1 Results' },
+  { id: 'round-2', page: 'results/round-2', path: '/results/round-2', numeral: '02', title: 'Round 2', label: 'Round 2 Results' },
+]
+
+export const getResultRound = (page) => resultRounds.find(round => round.page === page || round.id === page)
+
+const toResultsPage = (trackPage, round = 'round-1') => trackPage.replace(/^tracks/, `results/${round}`)
 
 export function getTrackResults(track) {
   return trackResultsBySlug[track.slug] || null
@@ -492,21 +574,25 @@ export function getTrackShortlistCount(track) {
 
 export const mainResultTracks = tracks
 
-export const resultsRoutes = allTracks.map(track => ({
-  page: toResultsPage(track.page),
-  path: `/${toResultsPage(track.page)}`,
-  track,
-  resultsPage: toResultsPage(track.page),
-  resultsPath: `/${toResultsPage(track.page)}`,
-  parentResultsPage: track.startupParent ? toResultsPage(track.startupParent.page) : null,
-  parentResultsPath: track.startupParent ? `/${toResultsPage(track.startupParent.page)}` : null,
-}))
+export const resultsRoutes = resultRounds.flatMap(round =>
+  allTracks.map(track => ({
+    page: toResultsPage(track.page, round.id),
+    path: `/${toResultsPage(track.page, round.id)}`,
+    round,
+    track,
+    resultsPage: toResultsPage(track.page, round.id),
+    resultsPath: `/${toResultsPage(track.page, round.id)}`,
+    parentResultsPage: track.startupParent ? toResultsPage(track.startupParent.page, round.id) : null,
+    parentResultsPath: track.startupParent ? `/${toResultsPage(track.startupParent.page, round.id)}` : null,
+  }))
+)
 
 export const getResultsRoute = (page) => resultsRoutes.find(route => route.page === page)
 
-export function getResultsLinkForTrack(track) {
+export function getResultsLinkForTrack(track, round = 'round-1') {
+  const page = toResultsPage(track.page, round)
   return {
-    page: toResultsPage(track.page),
-    path: `/${toResultsPage(track.page)}`,
+    page,
+    path: `/${page}`,
   }
 }

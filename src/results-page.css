@@ -378,6 +378,29 @@
   white-space: nowrap;
 }
 
+.results-row--waitlist {
+  background: #f59e0b1a;
+  box-shadow: inset 4px 0 0 #b45309;
+}
+
+.results-row--waitlist td {
+  color: #451a03;
+}
+
+.results-waitlist-badge {
+  display: inline-block;
+  margin-left: 12px;
+  padding: 3px 9px;
+  font: 600 11px/1.4 Consolas, monospace;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #d97706;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
 /* Podium cards (Grand Finale) */
 .results-podium-grid {
   display: grid;

@@ -18,7 +18,7 @@ import NotFoundPage from './NotFoundPage.jsx'
 import { Round2Page, Round2StaffPage } from './Round2Page.jsx'
 import { getRound2Track } from './round2Panels.js'
 import { getTrackRoute } from './trackData.js'
-import { getResultsRoute } from './resultsData.js'
+import { getResultsRoute, getResultRound } from './resultsData.js'
 import { pages, updateSeo } from './seo.js'
 
 const base = '/codered2026/codered2026'
@@ -61,7 +61,7 @@ function pageFromLocation() {
     const cleanPath = page === 'home' ? '/' : `/${page}`;
     window.history.replaceState(null, '', `${cleanPath}${window.location.search}`);
   }
-  return pageNames.includes(page) || getTrackRoute(page) || getResultsRoute(page) || getRound2Track(page) ? page : 'notFound';
+  return pageNames.includes(page) || getTrackRoute(page) || getResultRound(page) || getResultsRoute(page) || getRound2Track(page) ? page : 'notFound';
 }
 
 const bgColors = ['#e74c3c', '#3498db', '#2ecc71', '#f39c12', '#9b59b6', '#1abc9c', '#e67e22', '#34495e'];
@@ -119,9 +119,10 @@ function PageContent({ initialPage, initialTeamPage }) {
   const [currentPage, setCurrentPage] = useState(() => initialPage || pageFromLocation());
   const trackRoute = getTrackRoute(currentPage);
   const selectedTrack = trackRoute?.track;
+  const resultRound = getResultRound(currentPage);
   const resultsRoute = getResultsRoute(currentPage);
   const round2Track = getRound2Track(currentPage);
-  const isResultsPage = currentPage === 'results' || Boolean(resultsRoute);
+  const isResultsPage = currentPage === 'results' || Boolean(resultRound) || Boolean(resultsRoute);
   const [openFaq, setOpenFaq] = useState(null)
   const dialog = useRef(null)
   const resultsDialog = useRef(null)
@@ -233,7 +234,7 @@ function PageContent({ initialPage, initialTeamPage }) {
       <main id="main">
         {!['home', 'team', 'notFound', 'participant-perks', 'perks', 'prize-split'].includes(currentPage) && !selectedTrack && !isResultsPage && <h1 className="sr-only">{pages[currentPage].title}</h1>}
         {currentPage === 'notFound' && <NotFoundPage onNavigate={navigatePage} />}
-        {currentPage !== 'notFound' && (currentPage === 'results' ? <ResultsPage onNavigate={navigatePage} /> : resultsRoute ? <TrackResultsPage key={currentPage} track={resultsRoute.track} onNavigate={navigatePage} /> : trackRoute?.kind === 'problems' || trackRoute?.kind === 'overview' || trackRoute?.brief?.isPending ? <TrackProblemsPage key={currentPage} track={selectedTrack} onNavigate={navigatePage} /> : selectedTrack ? <TrackDetailPage key={currentPage} track={trackRoute.brief} parentTrack={selectedTrack} onNavigate={navigatePage} /> : currentPage === 'team' ? <Suspense fallback={<div className="team-page-loading" aria-label="Loading team page" />}><TeamComponent /></Suspense> : <EditorialSections key={currentPage} page={currentPage} onNavigate={navigatePage} />)}
+        {currentPage !== 'notFound' && (currentPage === 'results' || resultRound ? <ResultsPage key={currentPage} round={resultRound} onNavigate={navigatePage} /> : resultsRoute ? <TrackResultsPage key={currentPage} track={resultsRoute.track} round={resultsRoute.round.id} onNavigate={navigatePage} /> : trackRoute?.kind === 'problems' || trackRoute?.kind === 'overview' || trackRoute?.brief?.isPending ? <TrackProblemsPage key={currentPage} track={selectedTrack} onNavigate={navigatePage} /> : selectedTrack ? <TrackDetailPage key={currentPage} track={trackRoute.brief} parentTrack={selectedTrack} onNavigate={navigatePage} /> : currentPage === 'team' ? <Suspense fallback={<div className="team-page-loading" aria-label="Loading team page" />}><TeamComponent /></Suspense> : <EditorialSections key={currentPage} page={currentPage} onNavigate={navigatePage} />)}
         {['home', 'faq'].includes(currentPage) && <section id="faqs" className="section faq" style={{ padding: '94px 6% 150px' }}>
             <noscript><dl>{questions.map(([question, answer]) => <div key={question}><dt>{question}</dt><dd>{answer}</dd></div>)}</dl></noscript>
             <div className="faq-grid">
@@ -317,14 +318,14 @@ function PageContent({ initialPage, initialTeamPage }) {
         <div className="results-popup-top">
           <span className="results-popup-eyebrow">
             <span className="results-popup-dot" aria-hidden="true" />
-            CODE RED ’26 · ROUND 1
+            CODE RED ’26 · ROUND 2
           </span>
           <button type="button" className="results-popup-close" onClick={() => resultsDialog.current.close()} aria-label="Close results announcement">×</button>
         </div>
         <div className="results-popup-body">
-          <h2 id="results-popup-title">Round 1 Results<br /><span className="results-popup-accent">are live.</span></h2>
-          <p>Round 1 shortlists are out. Check your track results.</p>
-          <p className="results-popup-note">Unisys Round 1 results are now live. Team leaders will get next-round details and the WhatsApp link by email.</p>
+          <h2 id="results-popup-title">Round 2 Results<br /><span className="results-popup-accent">are live.</span></h2>
+          <p>Round 2 finalists and waiting list are out.</p>
+          <p className="results-popup-note">Team leaders will receive Grand Finale details and the WhatsApp link by email.</p>
           <button type="button" className="results-popup-cta" onClick={() => { resultsDialog.current.close(); navigatePage('results'); }}>
             <span>View Results</span>
             <DotArrowSVG />

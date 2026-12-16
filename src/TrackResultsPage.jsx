@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { DotArrowSVG } from './TracksAndPrizes.jsx'
 import { useBriefReveals } from './trackMotion.js'
 import {
+  getResultRound,
   getResultsLinkForTrack,
   getTrackResults,
 } from './resultsData.js'
@@ -11,12 +12,13 @@ import './results-page.css'
 
 const EMPTY_LIST = []
 
-export default function TrackResultsPage({ track, onNavigate }) {
+export default function TrackResultsPage({ track, round = 'round-1', onNavigate }) {
   const cardsRef = useRef(null)
   useBriefReveals(cardsRef)
 
   const trackResults = getTrackResults(track)
-  const selectedRound = trackResults?.activeRound || 'round-1'
+  const selectedRound = round || trackResults?.activeRound || 'round-1'
+  const roundMeta = getResultRound(selectedRound)
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedPs, setSelectedPs] = useState('all')
   const [filterOpen, setFilterOpen] = useState(false)
@@ -40,7 +42,7 @@ export default function TrackResultsPage({ track, onNavigate }) {
   const startupTracks = track.subtracks || []
   const isStartupRoot = startupTracks.length > 0
   const startupParent = track.startupParent
-  const parentResultsLink = startupParent ? getResultsLinkForTrack(startupParent) : null
+  const parentResultsLink = startupParent ? getResultsLinkForTrack(startupParent, selectedRound) : null
 
   const activeRoundData = trackResults?.rounds?.[selectedRound]
   const teams = activeRoundData?.teams || EMPTY_LIST
@@ -60,7 +62,10 @@ export default function TrackResultsPage({ track, onNavigate }) {
         (team.ps && team.ps.toLowerCase().includes(query))
       )
     })
-    .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }))
+    .sort((a, b) => {
+      if (Boolean(a.waitlisted) !== Boolean(b.waitlisted)) return a.waitlisted ? 1 : -1
+      return a.name.localeCompare(b.name, undefined, { sensitivity: 'base' })
+    })
 
   const hasTeamIds = filteredTeams.some((team) => Boolean(team.id))
   const hasLeaderColumn = teams.some((team) => Boolean(team.leader))
@@ -70,8 +75,8 @@ export default function TrackResultsPage({ track, onNavigate }) {
     <div className="track-detail ps-index results-page">
       <div className="ps-container">
         <div className="ps-breadcrumb results-breadcrumb">
-          <a className="td-back" href="/results" onClick={follow('results')}>
-            <span aria-hidden="true">←</span> All results
+          <a className="td-back" href={roundMeta?.path || '/results'} onClick={follow(roundMeta?.page || 'results')}>
+            <span aria-hidden="true">←</span> {roundMeta?.label || 'All results'}
           </a>
           {startupParent && parentResultsLink && (
             <>
@@ -90,7 +95,7 @@ export default function TrackResultsPage({ track, onNavigate }) {
         <header className="ps-header">
           <div className="ps-heading-copy">
             <p className="ps-category">
-              {startupParent ? startupParent.title : `Track ${track.numeral}`} / Results
+              {startupParent ? startupParent.title : `Track ${track.numeral}`} / {roundMeta?.title || 'Results'}
             </p>
             <h1>{track.title}</h1>
           </div>
@@ -116,7 +121,7 @@ export default function TrackResultsPage({ track, onNavigate }) {
             </div>
             <ol ref={cardsRef} className="results-index-list">
               {startupTracks.map((subtrack, index) => {
-                const link = getResultsLinkForTrack(subtrack)
+                const link = getResultsLinkForTrack(subtrack, selectedRound)
                 const numeral = String(index + 1).padStart(2, '0')
                 return (
                   <li key={subtrack.slug}>
@@ -231,9 +236,11 @@ export default function TrackResultsPage({ track, onNavigate }) {
               )
             ) : teams.length === 0 ? (
               <div className="ps-empty results-empty">
-                <strong>Results scheduled for {activeRoundData?.publishedOn || 'TBA'}</strong>
+                <strong>{activeRoundData?.comingSoon ? 'Coming soon' : `Results scheduled for ${activeRoundData?.publishedOn || 'TBA'}`}</strong>
                 <p>
-                  {activeRoundData?.label} results for {track.title} will be published here once evaluations conclude.
+                  {activeRoundData?.comingSoon
+                    ? (activeRoundData.comingSoonMessage || `Results for ${track.title} are coming soon.`)
+                    : `${activeRoundData?.label} results for ${track.title} will be published here once evaluations conclude.`}
                 </p>
               </div>
             ) : filteredTeams.length === 0 ? (
@@ -262,10 +269,13 @@ export default function TrackResultsPage({ track, onNavigate }) {
                     {filteredTeams.map((team, index) => {
                       const shortPs = team.ps?.match(/^PS\s*\d+/i)?.[0] || team.ps
                       return (
-                        <tr key={team.id || `${team.name}-${team.ps || index}`}>
+                        <tr key={team.id || `${team.name}-${team.ps || index}`} className={team.waitlisted ? 'results-row--waitlist' : undefined}>
                           <td data-label="#">{String(index + 1).padStart(2, '0')}</td>
                           {hasTeamIds && <td data-label="Team ID" className="results-cell-mono">{team.id}</td>}
-                          <td data-label="Team Name" className="results-cell-name">{team.name}</td>
+                          <td data-label="Team Name" className="results-cell-name">
+                            {team.name}
+                            {team.waitlisted && <span className="results-waitlist-badge">Waiting List</span>}
+                          </td>
                           {hasLeaderColumn && <td data-label="Team Leader" className="results-cell-leader">{team.leader || '—'}</td>}
                           {hasPsColumn && (
                             <td data-label="Problem Statement" className="results-cell-ps">

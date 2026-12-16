@@ -1,5 +1,5 @@
 import { trackRoutes } from './trackData.js'
-import { resultsRoutes } from './resultsData.js'
+import { resultRounds, resultsRoutes } from './resultsData.js'
 import { round2Boards } from './round2Panels.js'
 
 export const siteUrl = 'https://www.codered26.xyz'
@@ -16,10 +16,15 @@ export const pages = {
     description: (route.brief || route.track).summary,
     isMock: (route.brief || route.track).isMock,
   }])),
+  ...Object.fromEntries(resultRounds.map(round => [round.page, {
+    path: round.path,
+    title: `${round.label} | Code Red 2026`,
+    description: `View official Code Red 2026 ${round.title} results across all challenge tracks.`,
+  }])),
   ...Object.fromEntries(resultsRoutes.map(route => [route.page, {
     path: route.path,
-    title: `${route.track.title} Results — ${route.track.startupParent ? 'Startup Track' : `Track ${route.track.numeral}`} | Code Red 2026`,
-    description: `Official Code Red 2026 shortlisted teams, finalists, and winners for the ${route.track.title} track.`,
+    title: `${route.track.title} ${route.round.title} Results — ${route.track.startupParent ? 'Startup Track' : `Track ${route.track.numeral}`} | Code Red 2026`,
+    description: `Official Code Red 2026 ${route.round.title} results for the ${route.track.title} track.`,
   }])),
   ...Object.fromEntries(round2Boards.map(track => [track.page, {
     path: track.path,
