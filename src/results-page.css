@@ -528,15 +528,16 @@
   .results-table thead tr,
   .results-table tbody tr {
     display: grid;
-    grid-template-columns: 32px minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 12px;
+    grid-template-columns: 32px minmax(0, 1fr);
+    align-items: start;
+    gap: 6px 12px;
     padding: 12px 14px;
     border-bottom: 1px solid #1e1b181f;
   }
   .results-table thead tr {
     background: #ebe6dc;
     border-bottom: 1px solid #1e1b1840;
+    align-items: center;
   }
   .results-table thead th {
     display: block;
@@ -545,9 +546,7 @@
     background: transparent;
     font-size: 11px;
   }
-  .results-table thead th.results-th-ps {
-    text-align: right;
-  }
+  .results-table thead th.results-th-ps,
   .results-table thead th.results-th-leader {
     display: none;
   }
@@ -564,10 +563,18 @@
   .results-table tbody td[data-label="#"] {
     font: 500 13px/1.4 Consolas, monospace;
     color: #6c6660;
+    padding-top: 2px;
   }
   .results-table tbody td.results-cell-name {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
     font-size: 16px;
     line-height: 1.35;
+  }
+  .results-waitlist-badge {
+    margin-left: 0;
   }
   .results-table tbody td.results-cell-leader {
     grid-column: 2 / -1;
@@ -579,16 +586,13 @@
     content: 'Leader: ';
   }
   .results-table tbody td.results-cell-ps {
-    text-align: right;
-    white-space: nowrap;
-    font: 500 12px/1.4 Consolas, monospace;
-    letter-spacing: .05em;
+    grid-column: 2 / -1;
+    grid-row: 3;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    font: 500 12px/1.45 Consolas, monospace;
+    letter-spacing: .03em;
     color: #5d5650;
-  }
-  .results-ps-full {
-    display: none;
-  }
-  .results-ps-short {
-    display: inline;
   }
 }
