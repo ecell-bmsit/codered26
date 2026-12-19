@@ -64,6 +64,8 @@ export default function TrackResultsPage({ track, round = 'round-1', onNavigate 
     })
     .sort((a, b) => {
       if (Boolean(a.waitlisted) !== Boolean(b.waitlisted)) return a.waitlisted ? 1 : -1
+      const psCompare = (a.ps || '').localeCompare(b.ps || '', undefined, { sensitivity: 'base' })
+      if (psCompare !== 0) return psCompare
       return a.name.localeCompare(b.name, undefined, { sensitivity: 'base' })
     })
 
