@@ -54,12 +54,38 @@ export function Round2Page({ track, onNavigate }) {
 }
 
 export function Round3Page() {
-  return <div className="track-detail ps-index round2-shell round3-shell">
+  const queue = useRef(null)
+  const [isFullscreen, setIsFullscreen] = useState(false)
+  const [fullscreenError, setFullscreenError] = useState('')
+
+  useEffect(() => {
+    function syncFullscreen() {
+      setIsFullscreen(document.fullscreenElement === queue.current)
+    }
+    document.addEventListener('fullscreenchange', syncFullscreen)
+    return () => document.removeEventListener('fullscreenchange', syncFullscreen)
+  }, [])
+
+  async function toggleFullscreen() {
+    setFullscreenError('')
+    try {
+      if (document.fullscreenElement === queue.current) await document.exitFullscreen()
+      else await queue.current.requestFullscreen()
+    } catch {
+      setFullscreenError('Full screen is unavailable in this browser window.')
+    }
+  }
+
+  return <div ref={queue} className="track-detail ps-index round2-shell round3-shell"
+    data-lenis-prevent={isFullscreen ? '' : undefined}>
     <div className="ps-container">
       <header className="round3-heading">
         <h1>Round 3 Team Queue</h1>
-        <a className="td-back" href="/"><span aria-hidden="true">←</span> Home</a>
+        <button className="td-back td-back--button" type="button" onClick={toggleFullscreen}>
+          {isFullscreen ? 'Exit full screen' : 'Full screen'}
+        </button>
       </header>
+      {fullscreenError && <p className="round2-notice" role="status">{fullscreenError}</p>}
       <TrackQueue round={3} queuePanels={round3Panels} />
     </div>
   </div>
