@@ -15,6 +15,7 @@ gallery-originals/
 .env
 .env.*
 /round2-schedule.json
+/round3-schedule.json
 
 # Editor directories and files
 .vscode/*

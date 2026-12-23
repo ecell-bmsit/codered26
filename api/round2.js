@@ -2,6 +2,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import { endSession, passwordMatches, readSession, startSession } from '../server/round2-auth.js'
 import { eventId, getActiveDay, panelFieldByDay, panelIdPattern, publicPanel, queueDb, usernamePattern } from '../server/round2-store.js'
 import { getRound2PanelIdsForDay, resolveRound2PanelId, round2PanelIds } from '../src/round2Panels.js'
+import { round3PanelIds } from '../src/round3Panels.js'
 
 function reply(res, status, body) {
   res.statusCode = status
@@ -28,8 +29,7 @@ async function signedInUser(db, sessionId) {
   return db.collection('staff').findOne({ _id: session.username }, { projection: { passwordHash: 0 } })
 }
 
-function currentPanels(event, day) {
-  const panelIds = getRound2PanelIdsForDay(day)
+function currentPanels(event, day, panelIds) {
   return (event?.[panelFieldByDay[day]] ?? []).filter((panel) => panelIds.includes(panel.id))
 }
 
@@ -57,10 +57,19 @@ export function createRound2Handler(getDb = queueDb, { secure = true } = {}) {
 
     const sessionId = readSession(req)
     const params = new URL(req.url, `${protocol}://localhost`).searchParams
+    const round = params.get('round')
+    if (round !== null && round !== '2' && round !== '3') return reply(res, 400, { message: 'Choose Round 2 or Round 3.' })
+    const isRound3 = round === '3'
+    const queueId = isRound3 ? 'round3' : eventId
+    const allPanelIds = isRound3 ? round3PanelIds : round2PanelIds
+    const idsForDay = isRound3 ? (day) => day === 1 ? round3PanelIds : [] : getRound2PanelIdsForDay
     const staffRequest = method === 'GET' && params.has('staff')
     const requestedDay = staffRequest ? params.get('day') : body?.day
     if (requestedDay != null && ![1, 2, '1', '2'].includes(requestedDay)) {
       return reply(res, 400, { message: 'Choose Day 1 or Day 2.' })
+    }
+    if (isRound3 && requestedDay != null && Number(requestedDay) !== 1) {
+      return reply(res, 400, { message: 'Round 3 uses a single queue per panel.' })
     }
     if (staffRequest && !sessionId) return reply(res, 401, { message: 'Sign in to manage the queue.' })
 
@@ -69,9 +78,9 @@ export function createRound2Handler(getDb = queueDb, { secure = true } = {}) {
       const events = db.collection('events')
 
       if (method === 'GET' && !staffRequest) {
-        const event = await events.findOne({ _id: eventId })
+        const event = await events.findOne({ _id: queueId })
         const activeDay = getActiveDay(event)
-        return reply(res, 200, { roundStarted: activeDay !== null, activeDay, panels: activeDay ? currentPanels(event, activeDay).map(publicPanel) : [] })
+        return reply(res, 200, { roundStarted: activeDay !== null, activeDay, panels: activeDay ? currentPanels(event, activeDay, idsForDay(activeDay)).map(publicPanel) : [] })
       }
 
       if (method === 'POST') {
@@ -105,14 +114,17 @@ export function createRound2Handler(getDb = queueDb, { secure = true } = {}) {
 
       const user = await signedInUser(db, sessionId)
       if (!user) return reply(res, 401, { message: 'Sign in to manage the queue.' })
+      if (!isRound3 && user.role !== 'admin') {
+        return reply(res, 403, { message: 'Only an admin can manage Round 2.' })
+      }
       const assignedPanelId = resolveRound2PanelId(user.panelId)
 
       if (method === 'GET') {
-        const event = await events.findOne({ _id: eventId })
+        const event = await events.findOne({ _id: queueId })
         const activeDay = getActiveDay(event)
         const preferredDay = Number(requestedDay ?? activeDay ?? 1)
-        const panelsByDay = { 1: currentPanels(event, 1), 2: currentPanels(event, 2) }
-        const panelIds = user.role === 'admin' ? round2PanelIds : round2PanelIds.filter((id) => id === assignedPanelId)
+        const panelsByDay = { 1: currentPanels(event, 1, idsForDay(1)), 2: currentPanels(event, 2, idsForDay(2)) }
+        const panelIds = user.role === 'admin' ? allPanelIds : allPanelIds.filter((id) => id === assignedPanelId)
         const panelDays = Object.fromEntries(panelIds.map((id) => [
           id,
           [1, 2].filter((day) => panelsByDay[day].some((panel) => panel.id === id && panel.teams.length > 0)),
@@ -137,7 +149,7 @@ export function createRound2Handler(getDb = queueDb, { secure = true } = {}) {
 
       const day = Number(requestedDay ?? 1)
       const panelField = panelFieldByDay[day]
-      const panelIds = getRound2PanelIdsForDay(day)
+      const panelIds = idsForDay(day)
       const liveDayFilter = { roundStarted: true, activeDay: day === 1 ? { $in: [1, null] } : day }
       if (body?.action === 'start-round' || body?.action === 'hide-round') {
         if (user.role !== 'admin') return reply(res, 403, { message: 'Only an admin can change round visibility.' })
@@ -150,12 +162,13 @@ export function createRound2Handler(getDb = queueDb, { secure = true } = {}) {
             }
           : liveDayFilter
         const result = await events.updateOne(
-          { _id: eventId, ...filter },
+          { _id: queueId, ...filter },
           { $set: { roundStarted, activeDay, revision: randomUUID() } },
         )
         if (!result.matchedCount) {
           if (!roundStarted) return reply(res, 409, { message: 'The public queue changed. Check which day is live.' })
-          const liveDay = getActiveDay(await events.findOne({ _id: eventId }))
+          if (isRound3) return reply(res, 409, { message: 'Round 3 could not start. Check its schedule and current status.' })
+          const liveDay = getActiveDay(await events.findOne({ _id: queueId }))
           const message = liveDay === day ? `Day ${day} is already live.`
             : liveDay ? `Hide Day ${liveDay} before starting Day ${day}.`
               : `Day ${day} could not start. Check its schedule and try again.`
@@ -175,7 +188,7 @@ export function createRound2Handler(getDb = queueDb, { secure = true } = {}) {
       }
       if (!panelIds.includes(panelId)) return reply(res, 404, { message: 'Panel not scheduled for this day.' })
 
-      const event = await events.findOne({ _id: eventId, [`${panelField}.id`]: panelId }, { projection: { [`${panelField}.$`]: 1 } })
+      const event = await events.findOne({ _id: queueId, [`${panelField}.id`]: panelId }, { projection: { [`${panelField}.$`]: 1 } })
       const panel = event?.[panelField]?.[0]
       if (!panel) return reply(res, 404, { message: 'Panel not found.' })
       if (!panel.teams.length || (position !== null && position > panel.teams.length)) return reply(res, 400, { message: 'Team is outside this queue.' })
@@ -183,15 +196,15 @@ export function createRound2Handler(getDb = queueDb, { secure = true } = {}) {
       const hasStarted = panel.hasStarted === true || panel.position !== null || position !== null
       const result = await events.updateOne(
         {
-          _id: eventId,
+          _id: queueId,
           [panelField]: { $elemMatch: { id: panelId, version } },
           ...(user.role === 'admin' ? {} : liveDayFilter),
         },
         { $set: { revision: randomUUID(), [`${panelField}.$.position`]: position, [`${panelField}.$.version`]: nextVersion, [`${panelField}.$.hasStarted`]: hasStarted } },
       )
       if (!result.matchedCount) {
-        if (user.role !== 'admin' && getActiveDay(await events.findOne({ _id: eventId })) !== day) {
-          return reply(res, 409, { message: `An admin must start Day ${day} before you can publish.` })
+        if (user.role !== 'admin' && getActiveDay(await events.findOne({ _id: queueId })) !== day) {
+          return reply(res, 409, { message: `An admin must start ${isRound3 ? 'Round 3' : `Day ${day}`} before you can publish.` })
         }
         return reply(res, 409, { message: 'This queue changed. Reload it before publishing.' })
       }

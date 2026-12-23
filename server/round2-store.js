@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { MongoClient } from 'mongodb'
 import { getDuplicateTeamLeaders, getRound2PanelIdsForDay, retiredRound2PanelIds, round2PanelIds } from '../src/round2Panels.js'
+import { round3PanelIds } from '../src/round3Panels.js'
 
 export const eventId = 'round2'
 export const panelIdPattern = /^[a-z0-9][a-z0-9-]{0,39}$/
@@ -31,14 +32,15 @@ export async function closeQueueDb() {
   connection = undefined
 }
 
-export function preparePanels(input, day = 1) {
+export function preparePanels(input, day = 1, round = 2) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
     throw new Error('Provide a JSON object keyed by panel ID.')
   }
-  const unknown = Object.keys(input).filter((id) => !round2PanelIds.includes(id) && !retiredRound2PanelIds.includes(id))
+  const knownIds = round === 3 ? round3PanelIds : [...round2PanelIds, ...retiredRound2PanelIds]
+  const unknown = Object.keys(input).filter((id) => !knownIds.includes(id))
   if (unknown.length) throw new Error(`Unknown panel IDs: ${unknown.join(', ')}`)
 
-  const panelIds = getRound2PanelIdsForDay(day)
+  const panelIds = round === 3 ? round3PanelIds : getRound2PanelIdsForDay(day)
   const unavailable = Object.keys(input).filter((id) => round2PanelIds.includes(id) && !panelIds.includes(id))
   if (unavailable.length) throw new Error(`Panels unavailable on Day ${day}: ${unavailable.join(', ')}`)
 

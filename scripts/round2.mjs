@@ -3,6 +3,7 @@ import { readFile, writeFile } from 'node:fs/promises'
 import { getTrackResults } from '../src/resultsData.js'
 import { allTracks } from '../src/trackData.js'
 import { round2PanelGroups, round2PanelIds } from '../src/round2Panels.js'
+import { round3PanelIds } from '../src/round3Panels.js'
 import { hashPassword } from '../server/round2-auth.js'
 import { closeQueueDb, eventId, panelFieldByDay, preparePanels, queueDb, usernamePattern } from '../server/round2-store.js'
 
@@ -24,17 +25,18 @@ function draftSchedule() {
   return schedule
 }
 
-async function importSchedule(filename, day = '1') {
+async function importSchedule(filename, day = '1', round = 2) {
   if (!filename) throw new Error('Provide the path to the approved panel schedule JSON.')
   if (!['1', '2'].includes(day)) throw new Error('Use 1 or 2 for the schedule day.')
   const panelField = panelFieldByDay[day]
   const content = (await readFile(filename, 'utf8')).replace(/^\uFEFF/, '')
   const schedule = JSON.parse(content)
-  const incoming = preparePanels(schedule, Number(day))
+  const incoming = preparePanels(schedule, Number(day), round)
+  const queueId = round === 3 ? 'round3' : eventId
   const incomingIds = new Set(incoming.map((panel) => panel.id))
   const db = await queueDb()
   const events = db.collection('events')
-  const existing = await events.findOne({ _id: eventId })
+  const existing = await events.findOne({ _id: queueId })
   const savedPanels = existing?.[panelField] ?? []
   const previous = new Map(savedPanels.map((panel) => [panel.id, panel]))
   const retired = savedPanels.filter((panel) => !incomingIds.has(panel.id))
@@ -49,21 +51,21 @@ async function importSchedule(filename, day = '1') {
 
   try {
     const revision = randomUUID()
-    if (!existing) await events.insertOne({ _id: eventId, revision, [panelField]: panels })
+    if (!existing) await events.insertOne({ _id: queueId, revision, [panelField]: panels })
     else {
-      const result = await events.updateOne({ _id: eventId, revision: existing.revision }, { $set: { revision, [panelField]: [...panels, ...retired] } })
+      const result = await events.updateOne({ _id: queueId, revision: existing.revision }, { $set: { revision, [panelField]: [...panels, ...retired] } })
       if (!result.matchedCount) throw new Error('A queue changed during import. Retry with the latest schedule.')
     }
   } catch (error) {
     if (error.code === 11000) throw new Error('The schedule changed during import. Check its current state before retrying.')
     throw error
   }
-  console.log(`Imported ${panels.reduce((total, panel) => total + panel.teams.length, 0)} teams across ${panels.length} panels for Day ${day}.`)
+  console.log(`Imported ${panels.reduce((total, panel) => total + panel.teams.length, 0)} teams across ${panels.length} panels for ${round === 3 ? 'Round 3' : `Day ${day}`}.`)
 }
 
 async function createStaff(role, username, panelId) {
   if (!['admin', 'volunteer'].includes(role) || !usernamePattern.test(username ?? '') ||
-    (role === 'admin' && panelId) || (role === 'volunteer' && !round2PanelIds.includes(panelId))) {
+    (role === 'admin' && panelId) || (role === 'volunteer' && !round2PanelIds.includes(panelId) && !round3PanelIds.includes(panelId))) {
     throw new Error('Use admin <username> or volunteer <username> <panel-id>. Usernames must be lowercase and at least three characters.')
   }
   const db = await queueDb()
@@ -91,8 +93,9 @@ try {
     else process.stdout.write(draft)
   }
   else if (command === 'import') await importSchedule(...args)
+  else if (command === 'import-round3') await importSchedule(args[0], '1', 3)
   else if (command === 'staff') await createStaff(...args)
-  else throw new Error('Choose draft, import, or staff.')
+  else throw new Error('Choose draft, import, import-round3, or staff.')
 } catch (error) {
   console.error(error.name === 'Error' ? error.message : `Round 2 setup failed (${error.name}).`)
   process.exitCode = 1

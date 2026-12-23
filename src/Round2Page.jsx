@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import TrackIndexList from './TrackIndexList.jsx'
 import { getDuplicateTeamLeaders, round2PanelGroups, round2Tracks } from './round2Panels.js'
+import { round3Panels } from './round3Panels.js'
 import './track-detail.css'
 import './track-problems.css'
 import './round2.css'
 
-async function queueRequest({ staff = false, day, panelId, method = 'GET', body, signal } = {}) {
+async function queueRequest({ round = 2, staff = false, day, panelId, method = 'GET', body, signal } = {}) {
   const query = new URLSearchParams()
+  if (round === 3) query.set('round', round)
   if (staff) query.set('staff', '')
   if (day) query.set('day', day)
   if (panelId) query.set('panel', panelId)
@@ -28,11 +30,11 @@ async function queueRequest({ staff = false, day, panelId, method = 'GET', body,
 }
 
 const panelNotes = { waiting: 'Awaiting first team', complete: 'Panel complete' }
-const queueUpdateChannel = 'codered-round2-queue'
+const queueUpdateChannel = (round) => `codered-round${round}-queue`
 
-function notifyQueueUpdate(roundStarted) {
+function notifyQueueUpdate(round, roundStarted) {
   if (typeof BroadcastChannel !== 'function') return
-  const channel = new BroadcastChannel(queueUpdateChannel)
+  const channel = new BroadcastChannel(queueUpdateChannel(round))
   channel.postMessage({ roundStarted })
   channel.close()
 }
@@ -46,7 +48,19 @@ export function Round2Page({ track, onNavigate }) {
         category={track && !links ? `Track ${track.groups?.[0]?.numeral ?? track.numeral} / Round 2` : undefined}
         title={track?.title ?? 'Round 2 Team Queue'} />
       {links ? <TrackIndexList entries={links.map((entry) => ({ ...entry, titleId: `round2-title-${entry.id}` }))}
-        heading={track ? 'Startup tracks' : 'Round 2 tracks'} headingId="round2-tracks-heading" onNavigate={onNavigate} /> : <TrackQueue track={track} />}
+        heading={track ? 'Startup tracks' : 'Round 2 tracks'} headingId="round2-tracks-heading" onNavigate={onNavigate} /> : <TrackQueue queuePanels={track.panels} />}
+    </div>
+  </div>
+}
+
+export function Round3Page() {
+  return <div className="track-detail ps-index round2-shell round3-shell">
+    <div className="ps-container">
+      <header className="round3-heading">
+        <h1>Round 3 Team Queue</h1>
+        <a className="td-back" href="/"><span aria-hidden="true">←</span> Home</a>
+      </header>
+      <TrackQueue round={3} queuePanels={round3Panels} />
     </div>
   </div>
 }
@@ -65,12 +79,12 @@ function Round2Header({ backHref, backLabel, category, title }) {
   </>
 }
 
-function TrackQueue({ track }) {
+function TrackQueue({ round = 2, queuePanels }) {
   const [feed, setFeed] = useState({ panels: {}, status: 'loading' })
 
   useEffect(() => {
     const controller = new AbortController()
-    const channel = typeof BroadcastChannel === 'function' ? new BroadcastChannel(queueUpdateChannel) : null
+    const channel = typeof BroadcastChannel === 'function' ? new BroadcastChannel(queueUpdateChannel(round)) : null
     let timer
     let refreshing = false
     let refreshPending = false
@@ -85,7 +99,7 @@ function TrackQueue({ track }) {
       refreshing = true
       const requestVersion = visibilityVersion
       try {
-        const { panels, roundStarted, activeDay } = await queueRequest({ signal: controller.signal })
+        const { panels, roundStarted, activeDay } = await queueRequest({ round, signal: controller.signal })
         if (!controller.signal.aborted && requestVersion === visibilityVersion) {
           setFeed({ panels: Object.fromEntries(panels.map((panel) => [panel.id, panel])), roundStarted, activeDay, status: 'ready' })
         }
@@ -124,25 +138,25 @@ function TrackQueue({ track }) {
       window.removeEventListener('pageshow', refreshVisible)
       document.removeEventListener('visibilitychange', refreshVisible)
     }
-  }, [])
+  }, [round])
 
   const day = feed.activeDay ?? 1
-  const panels = track.panels.filter((panel) => {
+  const panels = queuePanels.filter((panel) => {
     const queue = feed.panels[panel.id]
     return queue && queue.status !== 'unscheduled'
   })
   const hasSchedule = panels.length > 0
   if (feed.status !== 'ready' || !feed.roundStarted || !hasSchedule) {
     const waiting = feed.status === 'ready' && !feed.roundStarted
-    const title = feed.status === 'loading' ? 'Loading queue' : feed.status === 'error' ? 'Queue unavailable' : waiting ? 'Round 2 has not started yet' : `No teams scheduled for Day ${day}`
-    const detail = feed.status === 'loading' ? 'Checking the latest presentation order…' : feed.status === 'error' ? 'The live queue could not be reached. This page will retry automatically.' : waiting ? 'The presentation order will appear here when the day begins.' : 'There is no presentation queue for this track today.'
+    const title = feed.status === 'loading' ? 'Loading queue' : feed.status === 'error' ? 'Queue unavailable' : waiting ? `Round ${round} has not started yet` : round === 3 ? 'No teams scheduled for Round 3' : `No teams scheduled for Day ${day}`
+    const detail = feed.status === 'loading' ? 'Checking the latest presentation order…' : feed.status === 'error' ? 'The live queue could not be reached. This page will retry automatically.' : waiting ? 'The presentation order will appear here when judging begins.' : round === 3 ? '' : 'There is no presentation queue for this track today.'
     return <section className="ps-selection" aria-labelledby="round2-queue-heading" role="status">
       <h2 id="round2-queue-heading" className="sr-only">Presentation queue</h2>
-      <div className="ps-empty results-empty"><strong>{title}</strong><p>{detail}</p></div>
+      <div className="ps-empty results-empty"><strong>{title}</strong>{detail && <p>{detail}</p>}</div>
     </section>
   }
   return <>
-    <p className="round2-feed round2-feed--ready" role="status">Day {day} · Live updates</p>
+    <p className="round2-feed round2-feed--ready" role="status">{round === 3 ? 'Live updates' : `Day ${day} · Live updates`}</p>
     <div className="round2-grid">
       {panels.map((panel) => <PanelCard key={panel.id} panel={panel} queue={feed.panels[panel.id]} />)}
     </div>
@@ -155,6 +169,7 @@ function PanelCard({ panel, queue }) {
   return <article className="round2-panel">
     <header className="round2-panel-heading">
       <h2>{panel.title}</h2>
+      {panel.room && <span className="round3-panel-room">Room {panel.room}</span>}
     </header>
     <div className="round2-panel-content">
       {note && <p className="round2-panel-status" data-status={queue.status}>{note}</p>}
@@ -180,6 +195,7 @@ function QueueTeamName({ name, leader }) {
 }
 
 export function Round2StaffPage() {
+  const [round, setRound] = useState(3)
   const [account, setAccount] = useState(undefined)
   const [selectedDay, setSelectedDay] = useState(null)
   const [selectedId, setSelectedId] = useState('')
@@ -193,7 +209,7 @@ export function Round2StaffPage() {
   const writing = useRef(false)
 
   useEffect(() => {
-    const channel = typeof BroadcastChannel === 'function' ? new BroadcastChannel(queueUpdateChannel) : null
+    const channel = typeof BroadcastChannel === 'function' ? new BroadcastChannel(queueUpdateChannel(round)) : null
     let controller
     let timer
     let disposed = false
@@ -205,10 +221,10 @@ export function Round2StaffPage() {
       controller = request
       sessionCheck.current = request
       try {
-        const data = await queueRequest({ staff: true, day: selectedDay, panelId: selectedId, signal: request.signal })
+        const data = await queueRequest({ round, staff: true, day: selectedDay, panelId: selectedId, signal: request.signal })
         if (request.signal.aborted) return
         sessionActive.current = true
-        setAccount(data)
+        setAccount({ ...data, round })
         setRefreshError('')
       } catch (error) {
         if (request.signal.aborted) return
@@ -241,7 +257,7 @@ export function Round2StaffPage() {
       window.removeEventListener('focus', refreshVisible)
       document.removeEventListener('visibilitychange', refreshVisible)
     }
-  }, [revision, selectedDay, selectedId])
+  }, [revision, round, selectedDay, selectedId])
 
   async function signIn(event) {
     event.preventDefault()
@@ -254,6 +270,7 @@ export function Round2StaffPage() {
     try {
       await queueRequest({ method: 'POST', body: { username: fields.get('username'), password: fields.get('password') } })
       sessionActive.current = true
+      setRound(3)
       setAccount(undefined)
       setRefreshError('')
       form.reset()
@@ -297,13 +314,13 @@ export function Round2StaffPage() {
     sessionCheck.current?.abort()
     setBusy(true)
     try {
-      const result = await queueRequest({ method: 'PUT', body: { day: account.day, panelId: panel.id, position, version: panel.version } })
+      const result = await queueRequest({ round, method: 'PUT', body: { day: account.day, panelId: panel.id, position, version: panel.version } })
       setAccount((current) => current && ({
         ...current,
         panels: current.panels.map((item) => item.id === result.panel.id ? result.panel : item),
       }))
       setPublishedVersion(result.panel.version)
-      notifyQueueUpdate()
+      notifyQueueUpdate(round)
     } catch (error) {
       if (error.status === 401) {
         sessionActive.current = false
@@ -327,11 +344,12 @@ export function Round2StaffPage() {
     setMessage('')
     try {
       const { roundStarted, activeDay } = await queueRequest({
+        round,
         method: 'PUT',
         body: { day: account.activeDay ?? account.day, action: account.activeDay ? 'hide-round' : 'start-round' },
       })
       setAccount((current) => current && { ...current, roundStarted: activeDay === current.day, activeDay })
-      notifyQueueUpdate(roundStarted)
+      notifyQueueUpdate(round, roundStarted)
     } catch (error) { setMessage(error.message || 'Unable to change round visibility.') }
     finally { writing.current = false; setBusy(false); setRevision((value) => value + 1) }
   }
@@ -339,15 +357,17 @@ export function Round2StaffPage() {
   const panelId = account?.panelId
   const day = account?.day
   const availableDays = account?.panelDays[panelId] ?? []
-  const loadingQueue = (selectedId && selectedId !== panelId)
+  const switchingRound = Boolean(account && account.round !== round)
+  const loadingQueue = switchingRound || (selectedId && selectedId !== panelId)
     || (availableDays.includes(selectedDay) && selectedDay !== day)
   const activePanel = account?.panels.find((panel) => panel.id === panelId)
-  const group = round2PanelGroups.find((item) => item.panels.some((panel) => panel.id === panelId))
+  const groups = round === 3 ? [{ id: 'round3', title: 'Round 3', panels: round3Panels }] : round2PanelGroups
+  const group = groups.find((item) => item.panels.some((panel) => panel.id === panelId))
   const info = group?.panels.find((panel) => panel.id === panelId)
 
   if (account === undefined && !refreshError) return <div className="track-detail ps-index round2-shell round2-signin">
     <div className="round2-login">
-      <h1>Round 2 Dashboard</h1>
+      <h1>Queue Dashboard</h1>
       <p className="round2-login-subtitle" role="status">Checking your session…</p>
     </div>
   </div>
@@ -365,47 +385,54 @@ export function Round2StaffPage() {
 
   return <div className="track-detail ps-index round2-shell round2-staff">
     <div className="ps-container round2-dashboard">
+      {account.role === 'admin' && <div className="round2-actions round2-day-switch" role="group" aria-label="Judging round">
+        {[2, 3].map((option) => <button key={option} className="td-button round2-button" type="button"
+          aria-pressed={round === option} disabled={busy} onClick={() => {
+            setRound(option)
+            selectQueue('', null)
+          }}>Round {option}</button>)}
+      </div>}
       <header className="round2-dashboard-header">
         <div className="round2-dashboard-panel">
           <p className="ps-category">{account.role === 'admin' ? 'Admin control' : 'Volunteer control'}</p>
-          <h1>{info ? (info.shared ? info.title : info.label === 'Open challenge' ? info.label : `Panel ${info.number}`) : 'Round 2 Dashboard'}</h1>
-          {account.role === 'admin' && info && <PanelPicker panelIds={Object.keys(account.panelDays)} selected={info}
+          <h1>{info ? (round === 3 || info.shared ? info.title : info.label === 'Open challenge' ? info.label : `Panel ${info.number}`) : `Round ${round} Dashboard`}</h1>
+          {account.role === 'admin' && info && !switchingRound && <PanelPicker groups={groups} panelIds={Object.keys(account.panelDays)} selected={info}
             onSelect={(id) => selectQueue(id, day)} disabled={busy} />}
           {account.role === 'volunteer' && info && <div className="round2-assigned-panel">
             <p className="round2-label">{group.title}</p>
-            <strong>{info.label} · {info.title}</strong>
+            <strong>{info.label ? `${info.label} · ` : ''}{info.title}</strong>
           </div>}
         </div>
         <div className="round2-actions">
-          <a className="td-button round2-button" href="/round2">Public queue</a>
+          <a className="td-button round2-button" href={`/round${round}`}>Public queue</a>
           <button className="td-button round2-button" type="button" disabled={busy} onClick={reload}>Reload queues</button>
           <button className="td-button round2-button round2-logout" type="button" disabled={busy} onClick={signOut}>Log out</button>
         </div>
       </header>
       {(message || refreshError) && <p className="round2-notice" role="alert">{message || refreshError}</p>}
-      {availableDays.length > 0 && <div className="round2-actions round2-day-switch" role="group" aria-label="Queue day">
+      {round === 2 && !switchingRound && availableDays.length > 0 && <div className="round2-actions round2-day-switch" role="group" aria-label="Queue day">
         {availableDays.map((option) => <button key={option} type="button" className="td-button round2-button"
           aria-pressed={day === option} disabled={busy || Boolean(loadingQueue)}
           onClick={() => selectQueue(panelId, option)}>Day {option}</button>)}
       </div>}
       {loadingQueue ? <p className="round2-note" role="status">{refreshError ? 'Retrying the queue…' : 'Loading queue…'}</p> : <>
       <div className="round2-round-control">
-        <p role="status">{account.activeDay ? `Day ${account.activeDay} is live on the public queue.` : 'The public queue is hidden.'}</p>
+        <p role="status">{account.activeDay ? `${round === 3 ? 'Round 3' : `Day ${account.activeDay}`} is live on the public queue.` : 'The public queue is hidden.'}</p>
         {account.role === 'admin' && <button className="td-button td-button--red round2-button"
           type="button" onClick={setRoundVisibility} disabled={busy || (!account.activeDay && !account.panels.some((panel) => panel.teams.length))}>
-          {account.activeDay ? 'Hide public queue' : `Start Day ${day}`}
+          {account.activeDay ? 'Hide public queue' : `Start ${round === 3 ? 'Round 3' : `Day ${day}`}`}
         </button>}
       </div>
-        {activePanel && info && availableDays.length > 0 ? <PanelEditor key={`${day}-${activePanel.id}`} panel={activePanel}
+        {activePanel && info && availableDays.length > 0 ? <PanelEditor key={`${round}-${day}-${activePanel.id}`} panel={activePanel}
           track={group} info={info} busy={busy} published={publishedVersion === activePanel.version}
-          publishLocked={account.role === 'volunteer' && account.activeDay !== day} onPublish={publish} />
+          publishLocked={account.role === 'volunteer' && account.activeDay !== day} round={round} onPublish={publish} />
           : <p className="round2-note">No teams are scheduled for this panel.</p>}
       </>}
     </div>
   </div>
 }
 
-function PanelPicker({ panelIds, selected, onSelect, disabled }) {
+function PanelPicker({ groups, panelIds, selected, onSelect, disabled }) {
   const pickerRef = useRef(null)
 
   useEffect(() => {
@@ -438,20 +465,24 @@ function PanelPicker({ panelIds, selected, onSelect, disabled }) {
     options[next]?.focus()
   }
 
+  function panelTitle(panel) {
+    return panel.room ? `${panel.title} - R${panel.room}` : panel.title
+  }
+
   return <details className="round2-panel-picker" ref={pickerRef} onKeyDown={handleKeys}
     onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false }}>
     <summary>
-      <span><span className="round2-label">Panel</span><strong>{selected.label} · {selected.title}</strong></span>
+      <span><span className="round2-label">Panel</span><strong>{selected.label ? `${selected.label} · ` : ''}{panelTitle(selected)}</strong></span>
       <span className="round2-picker-chevron" aria-hidden="true" />
     </summary>
     <div className="round2-picker-options" data-lenis-prevent="">
-      {round2PanelGroups.map((group) => {
+      {groups.map((group) => {
         const options = group.panels.filter((panel) => panelIds.includes(panel.id))
         return options.length > 0 && <section key={group.id} aria-label={group.title}>
           <p className="round2-label">{group.title}</p>
           {options.map((panel) => <button key={panel.id} type="button" aria-current={selected.id === panel.id ? 'true' : undefined} disabled={disabled}
             onClick={() => { closePicker(pickerRef.current); onSelect(panel.id) }}>
-            <span className="round2-label">{panel.label}</span><span>{panel.title}</span>
+            {panel.label && <span className="round2-label">{panel.label}</span>}<span>{panelTitle(panel)}</span>
           </button>)}
         </section>
       })}
@@ -459,7 +490,7 @@ function PanelPicker({ panelIds, selected, onSelect, disabled }) {
   </details>
 }
 
-function PanelEditor({ panel, track, info, busy, published, publishLocked, onPublish }) {
+function PanelEditor({ panel, track, info, busy, published, publishLocked, round, onPublish }) {
   const [draft, setDraft] = useState(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -514,7 +545,7 @@ function PanelEditor({ panel, track, info, busy, published, publishLocked, onPub
             disabled={busy || saving} onClick={() => selectPosition(panel.teams.length)}>{complete ? 'Panel complete' : 'Mark panel complete'}</button>
         </div>
         {error && <p className="round2-notice" role="alert">{error}</p>}
-        {publishLocked && <p className="round2-note" role="status">An admin must start this day before you can publish.</p>}
+        {publishLocked && <p className="round2-note" role="status">An admin must start {round === 3 ? 'Round 3' : 'this day'} before you can publish.</p>}
         {staleDraft && !saving && <p className="round2-notice" role="status">This panel changed. Select a team or status again before publishing.</p>}
         {published && position === panel.position && !error && <p className="round2-publish-status" role="status">Queue position updated.</p>}
         <button className="td-button td-button--red round2-button round2-publish" disabled={publishDisabled}>
