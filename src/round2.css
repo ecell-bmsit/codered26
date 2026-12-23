@@ -210,10 +210,17 @@
   line-height: 1.08;
 }
 
-.round3-heading .td-back {
+.round3-heading button {
   flex: none;
-  gap: .3rem;
   font-size: .875rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.track-detail.ps-index.round3-shell:fullscreen {
+  --round3-top: clamp(.65rem, 2svh, 1.5rem);
+  padding-top: var(--round3-top);
+  overflow: auto;
 }
 
 .round3-shell .round2-feed {
@@ -396,7 +403,7 @@
   .round3-shell .ps-container {
     display: flex;
     flex-direction: column;
-    min-height: calc(100svh - 5.15rem);
+    min-height: calc(100svh - var(--round3-top, 4.4rem) - .75rem);
   }
 
   .round3-shell .round2-grid {
