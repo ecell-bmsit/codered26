@@ -15,7 +15,7 @@ import TrackProblemsPage from './TrackProblemsPage.jsx'
 import ResultsPage from './ResultsPage.jsx'
 import TrackResultsPage from './TrackResultsPage.jsx'
 import NotFoundPage from './NotFoundPage.jsx'
-import { Round2Page, Round2StaffPage } from './Round2Page.jsx'
+import { Round2Page, Round2StaffPage, Round3Page } from './Round2Page.jsx'
 import { getRound2Track } from './round2Panels.js'
 import { getTrackRoute } from './trackData.js'
 import { getResultsRoute, getResultRound } from './resultsData.js'
@@ -50,7 +50,7 @@ const a = minRadius;
 const b = maxRadius - minRadius;
 const I_max = a * 1 + (b / 2) * 1 * 1;
 
-const pageNames = ['home', 'about', 'tracks', 'results', 'participant-perks', 'perks', 'prizes', 'prize-split', 'schedule', 'previous-editions', 'partners', 'faq', 'team', 'round2', 'admin'];
+const pageNames = ['home', 'about', 'tracks', 'results', 'participant-perks', 'perks', 'prizes', 'prize-split', 'schedule', 'previous-editions', 'partners', 'faq', 'team', 'round2', 'round3', 'admin'];
 
 function pageFromLocation() {
   if (typeof window === 'undefined') return 'home';
@@ -221,12 +221,15 @@ function PageContent({ initialPage, initialTeamPage }) {
     return () => observer.disconnect();
   }, [currentPage]);
 
-  if (currentPage === 'round2' || currentPage === 'admin' || round2Track) return (
-    <div ref={appRef} className="app-page app-page--round2">
-      <Navbar activePage={currentPage === 'admin' ? 'admin' : 'round2'} onNavigate={navigatePage} />
-      <main id="main">{currentPage === 'admin' ? <Round2StaffPage /> : <Round2Page key={currentPage} track={round2Track} onNavigate={navigatePage} />}</main>
+  if (currentPage === 'round2' || currentPage === 'round3' || currentPage === 'admin' || round2Track) {
+    const queuePage = currentPage === 'admin' ? <Round2StaffPage />
+      : currentPage === 'round3' ? <Round3Page />
+        : <Round2Page key={currentPage} track={round2Track} onNavigate={navigatePage} />
+    return <div ref={appRef} className="app-page app-page--round2">
+      <Navbar activePage={round2Track ? 'round2' : currentPage} onNavigate={navigatePage} />
+      <main id="main">{queuePage}</main>
     </div>
-  )
+  }
 
   return <>
     <div ref={appRef} className={`app-page app-page--${selectedTrack || isResultsPage ? 'track-detail' : currentPage}`}>
